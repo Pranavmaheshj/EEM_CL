@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Interactive Checklist — Economics & Business</title>
+  <style>
+    :root{--accent:#2563eb;--bg:#f7fafc;--card:#ffffff;--muted:#6b7280}
+    body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;line-height:1.4;background:var(--bg);color:#0f172a;padding:24px}
+    .container{max-width:900px;margin:0 auto}
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+    h1{font-size:20px;margin:0}
+    .meta{color:var(--muted);font-size:13px}
+    .card{background:var(--card);border-radius:12px;padding:18px;box-shadow:0 6px 18px rgba(15,23,42,0.06);margin-bottom:14px}
+    .unit-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+    .unit-title{font-weight:600}
+    .progress{height:10px;background:#e6eefc;border-radius:8px;overflow:hidden;width:100%;}
+    .progress > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),#60a5fa);width:0}
+    ul.topics{list-style:none;padding:0;margin:8px 0}
+    li.topic{display:flex;align-items:flex-start;padding:10px;border-radius:8px}
+    li.topic + li.topic{border-top:1px dashed #eef2ff}
+    .topic label{display:flex;align-items:center;gap:12px;cursor:pointer;width:100%}
+    .topic input[type=checkbox]{width:18px;height:18px}
+    .topic .ttext{display:block}
+    .controls{display:flex;gap:8px;align-items:center}
+    .btn{background:var(--accent);color:white;padding:8px 12px;border-radius:8px;border:0;cursor:pointer}
+    .btn.secondary{background:#e6eefc;color:var(--accent)}
+    footer{display:flex;justify-content:space-between;align-items:center;margin-top:10px;color:var(--muted)}
+    .small{font-size:13px}
+    .actions{display:flex;gap:8px}
+    .unit-stats{font-size:13px;color:var(--muted)}
+    .checkbox-help{font-size:13px;color:var(--muted);margin-top:6px}
+    @media (max-width:640px){body{padding:12px}.container{padding:0}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Interactive Checklist — Economics & Business</h1>
+        <div class="meta">Advanced version • progress bars per unit • autosave to your browser</div>
+      </div>
+      <div class="controls">
+        <button class="btn" id="markAll">Mark all complete</button>
+        <button class="btn secondary" id="clearAll">Clear progress</button>
+      </div>
+    </header>
+
+    <section id="units"></section>
+
+    <div class="card" id="summaryCard">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <div>
+          <div style="font-weight:700">Overall Progress</div>
+          <div class="small" id="summaryText">0 of 0 topics completed</div>
+        </div>
+        <div style="width:50%">
+          <div class="progress" aria-hidden>
+            <i id="overallBar" style="width:0%"></i>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn secondary" id="exportProgress">Export (JSON)</button>
+        <button class="btn" id="importProgress">Import (paste JSON)</button>
+        <button class="btn secondary" id="printBtn">Print</button>
+      </div>
+    </div>
+
+    <footer>
+      <div class="small">Autosaves locally in your browser (localStorage). Works offline.</div>
+      <div class="small">Created for: Pranav Raja</div>
+    </footer>
+  </div>
+
+  <script>
+    // === Data structure for units and topics ===
+    const DATA = [
+      {
+        id: 'unit1', title: '1st Unit — Basic Economic Concepts',
+        topics: [
+          'Meaning and definition of demand and supply',
+          'Law of demand and its assumptions',
+          'Law of supply and its assumptions',
+          'Determinants of demand',
+          'Determinants of supply',
+          'Exceptions to the law of demand',
+          'Excess demand and excess supply',
+          'Movement vs. shift in demand and supply',
+          'Concept and definition of market equilibrium',
+          'Determination of equilibrium price and quantity',
+          'Effects of changes in demand and supply on equilibrium',
+          '2-Sector circular flow (Households & Firms)',
+          '4-Sector circular flow (Households, Firms, Government, Foreign sector)',
+          'Leakages and injections in the economy'
+        ]
+      },
+      {
+        id: 'unit2', title: '2nd Unit — National Income & Indicators',
+        topics: [
+          'Meaning and importance of National Income',
+          'Concepts: GDP, GNP, NDP, NNP, PI, DI, PCI',
+          'Methods of measuring national income (Output, Income, Expenditure)',
+          'Difficulties in measuring national income',
+          'Meaning and definition of inflation',
+          'Types of inflation',
+          'Causes of inflation',
+          'Effects of inflation',
+          'Measures to control inflation (Monetary and Fiscal)',
+          'Definition and stages of Business Cycle',
+          'Characteristics of each phase',
+          'Causes and effects of business cycles'
+        ]
+      },
+      {
+        id: 'unit3', title: '3rd Unit — Marketing Management',
+        topics: [
+          "Product (part of 4P's)",
+          "Price (part of 4P's)",
+          "Place (part of 4P's)",
+          "Promotion (part of 4P's)",
+          'Stages of New Product Development (Idea generation to commercialization)',
+          'Factors influencing new product success/failure',
+          'Product Life Cycle stages: Introduction, Growth, Maturity, Decline',
+          'Marketing strategies for each PLC stage',
+          'Cost-based pricing',
+          'Competition-based pricing',
+          'Demand-based pricing',
+          'Penetration and Skimming pricing',
+          'Psychological and promotional pricing'
+        ]
+      },
+      {
+        id: 'unit4', title: '4th Unit — Production & Operations',
+        topics: [
+          'Job production',
+          'Batch production',
+          'Mass production',
+          'Continuous production',
+          'Definition and importance of Plant Layout',
+          'Types of Plant Layout: Product, Process, Fixed-position, Combination',
+          'Factors influencing plant layout',
+          'EOQ concept and formula',
+          'Ordering cost, Holding cost, Demand components',
+          'EOQ graph and practical problems'
+        ]
+      },
+      {
+        id: 'unit5', title: '5th Unit — Financial Management',
+        topics: [
+          'Meaning and importance of depreciation',
+          'Straight Line Method (depreciation)',
+          'Diminishing Balance Method (depreciation)',
+          'Calculation problems on depreciation methods',
+          'Break-even concept and formula',
+          'BEP graphical representation',
+          'Problems on BEP (units and value)',
+          'Capital budgeting: Payback Period',
+          'Average Rate of Return (ARR)',
+          'Net Present Value (NPV)',
+          'Internal Rate of Return (IRR)',
+          'Numerical problems on all capital budgeting methods'
+        ]
+      }
+    ];
+
+    const STORAGE_KEY = 'econ_checklist_v1';
+
+    // Render units
+    const unitsDiv = document.getElementById('units');
+
+    function createUnitCard(unit){
+      const div = document.createElement('div');
+      div.className = 'card';
+      div.id = unit.id;
+
+      const head = document.createElement('div');
+      head.className = 'unit-head';
+      head.innerHTML = `<div><div class="unit-title">${unit.title}</div><div class="unit-stats" id="${unit.id}-stats"></div></div><div style="width:40%"><div class="progress" aria-hidden><i id="${unit.id}-bar"></i></div></div>`;
+      div.appendChild(head);
+
+      const ul = document.createElement('ul');
+      ul.className = 'topics';
+
+      unit.topics.forEach((t, idx)=>{
+        const li = document.createElement('li');
+        li.className = 'topic';
+        const checkedId = `${unit.id}_t_${idx}`;
+        li.innerHTML = `
+          <label for="${checkedId}">
+            <input type="checkbox" id="${checkedId}" data-unit="${unit.id}" data-idx="${idx}">
+            <span class="ttext">${t}</span>
+          </label>
+        `;
+        ul.appendChild(li);
+      });
+
+      div.appendChild(ul);
+      return div;
+    }
+
+    // Place units into DOM
+    DATA.forEach(u => unitsDiv.appendChild(createUnitCard(u)));
+
+    // State load/save
+    function loadState(){
+      try{
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : {};
+      }catch(e){console.error(e);return {}};
+    }
+    function saveState(state){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    // Initialize checkboxes
+    function initialize(){
+      const state = loadState();
+      // set defaults false
+      DATA.forEach(unit=>{
+        unit.topics.forEach((t, idx)=>{
+          const id = `${unit.id}_t_${idx}`;
+          const el = document.getElementById(id);
+          const val = state[id] === true;
+          el.checked = val;
+          el.addEventListener('change', onCheckChange);
+        });
+      });
+      updateAllProgress();
+    }
+
+    function onCheckChange(e){
+      const id = e.target.id;
+      const checked = e.target.checked;
+      const state = loadState();
+      state[id] = checked;
+      saveState(state);
+      updateAllProgress();
+    }
+
+    function updateAllProgress(){
+      let total = 0, done = 0;
+      DATA.forEach(unit=>{
+        const unitTotal = unit.topics.length;
+        let unitDone = 0;
+        unit.topics.forEach((t, idx)=>{
+          const id = `${unit.id}_t_${idx}`;
+          total++;
+          const el = document.getElementById(id);
+          if(el && el.checked) unitDone++, done++;
+        });
+        const pct = Math.round((unitDone/unitTotal)*100);
+        const bar = document.getElementById(`${unit.id}-bar`);
+        const stats = document.getElementById(`${unit.id}-stats`);
+        if(bar) bar.style.width = pct + '%';
+        if(stats) stats.textContent = `${unitDone} / ${unitTotal} topics completed`;
+      });
+
+      const overallPct = total ? Math.round((done/total)*100) : 0;
+      document.getElementById('overallBar').style.width = overallPct + '%';
+      document.getElementById('summaryText').textContent = `${done} of ${total} topics completed (${overallPct}%)`;
+    }
+
+    // Buttons
+    document.getElementById('markAll').addEventListener('click', ()=>{
+      const state = loadState();
+      DATA.forEach(unit=>{
+        unit.topics.forEach((t, idx)=>{ state[`${unit.id}_t_${idx}`] = true; });
+      });
+      saveState(state); initialize();
+    });
+    document.getElementById('clearAll').addEventListener('click', ()=>{
+      if(!confirm('Clear all progress? This cannot be undone.')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      initialize();
+    });
+
+    // Export JSON
+    document.getElementById('exportProgress').addEventListener('click', ()=>{
+      const s = loadState();
+      const blob = new Blob([JSON.stringify(s, null, 2)], {type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'econ_checklist_progress.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // Import JSON
+    document.getElementById('importProgress').addEventListener('click', async ()=>{
+      const json = prompt('Paste checklist JSON here (from export)');
+      if(!json) return;
+      try{
+        const obj = JSON.parse(json);
+        saveState(obj);
+        initialize();
+        alert('Progress imported successfully');
+      }catch(e){alert('Invalid JSON')}
+    });
+
+    // Print
+    document.getElementById('printBtn').addEventListener('click', ()=>{
+      window.print();
+    });
+
+    // Initial run
+    initialize();
+  </script>
+</body>
+</html>
